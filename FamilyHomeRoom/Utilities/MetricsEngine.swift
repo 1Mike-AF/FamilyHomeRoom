@@ -100,4 +100,42 @@ enum MetricsEngine {
         default:        return Double(minutes)
         }
     }
+
+    /// Drill-down rows for Hours Tracker. Year filtering is the caller's job
+    /// (the SwiftData query). Branch resolution matches `summarize()`.
+    /// Newest `dayKey` first; same-day rows are stable by id.
+    static func hoursLogRows(activities: [ActivitySnapshot],
+                             subjects: [SubjectLite]) -> [HoursLogRow] {
+        let subjectsById = Dictionary(uniqueKeysWithValues: subjects.map { ($0.id, $0) })
+        return activities.map { activity in
+            let branchKey = BranchCoverageEngine.effectiveBranchKey(
+                activityBranchKey: activity.branchKey, subjectId: activity.subjectId,
+                subjectsById: subjectsById)
+            return HoursLogRow(
+                id: activity.id,
+                dayKey: activity.dayKey,
+                studentId: activity.studentId,
+                kind: activity.kind,
+                minutes: activity.minutes,
+                branchKey: branchKey,
+                status: activity.status,
+                countsTowardHours: activity.countsTowardHours)
+        }
+        .sorted { lhs, rhs in
+            if lhs.dayKey != rhs.dayKey { return lhs.dayKey > rhs.dayKey }
+            return lhs.id.uuidString > rhs.id.uuidString
+        }
+    }
+}
+
+/// One ActivityLog row after Hours Tracker branch resolution.
+struct HoursLogRow: Sendable, Identifiable, Equatable {
+    var id: UUID
+    var dayKey: String
+    var studentId: UUID
+    var kind: String
+    var minutes: Int
+    var branchKey: String
+    var status: String
+    var countsTowardHours: Bool
 }

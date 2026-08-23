@@ -1,15 +1,16 @@
 import SwiftUI
 import SwiftData
 
-/// The 15 sections. M1 builds the first five; the rest are placeholders that
-/// name their milestone so the sidebar shows the full shape from day one.
+/// The 15 sections. Core School destinations plus Hours Tracker are live; the
+/// rest are placeholders that name their milestone so the sidebar shows the
+/// full shape from day one.
 enum AppSection: String, CaseIterable, Identifiable {
     case overview = "Overview"
     case students = "Students"
     case attendance = "Attendance"
     case subjects = "Subjects & Grades"
     case reports = "Reports"
-    // M2
+    // Daily logs — Hours Tracker is live; remaining destinations are M2.
     case lessonPlanner = "Lesson Planner"
     case hours = "Hours Tracker"
     case reading = "Reading Log"
@@ -47,8 +48,8 @@ enum AppSection: String, CaseIterable, Identifiable {
     /// Which milestone ships this section — nil means available now.
     var pendingMilestone: String? {
         switch self {
-        case .overview, .students, .attendance, .subjects, .reports: nil
-        case .lessonPlanner, .hours, .reading, .pe, .calendar: "M2"
+        case .overview, .students, .attendance, .subjects, .reports, .hours: nil
+        case .lessonPlanner, .reading, .pe, .calendar: "M2"
         case .portfolio, .curriculum, .goals, .excursions, .support: "M3"
         }
     }
@@ -159,6 +160,7 @@ struct ContentView: View {
             case .attendance: AttendanceView(yearId: yearId)
             case .subjects:   SubjectsView(yearId: yearId)
             case .reports:    ReportsView(yearId: yearId)
+            case .hours:      HoursTrackerView(yearId: yearId)
             default:
                 PlaceholderView(section: selection ?? .overview)
             }

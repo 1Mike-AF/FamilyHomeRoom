@@ -10,6 +10,7 @@ import Foundation
 
 /// Value snapshot of an ActivityLog, made on the main actor before computation.
 struct ActivitySnapshot: Sendable {
+    var id: UUID = UUID()
     var studentId: UUID = UUID()
     var kind: String = "lesson"
     var status: String = "done"
