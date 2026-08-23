@@ -257,6 +257,83 @@ struct MetricsTests {
         #expect(summary.minutesByBranch["language_arts"] == 20)
         #expect(summary.instructionalMinutes == 50)
     }
+
+    @Test("Other-branch and non-counting activities follow Overview hours rules")
+    func hoursAttributionRules() {
+        let subjectId = UUID()
+        let activities = [
+            ActivitySnapshot(kind: "lesson", status: "done",
+                             branchKey: "other", subjectId: nil, minutes: 15,
+                             countsTowardHours: true, dayKey: "2026-09-01"),
+            ActivitySnapshot(kind: "lesson", status: "planned",
+                             branchKey: "mathematics", subjectId: nil, minutes: 60,
+                             countsTowardHours: true, dayKey: "2026-09-02"),
+            ActivitySnapshot(kind: "lesson", status: "done",
+                             branchKey: "mathematics", subjectId: nil, minutes: 45,
+                             countsTowardHours: false, dayKey: "2026-09-03"),
+            ActivitySnapshot(kind: "lesson", status: "done",
+                             branchKey: "", subjectId: subjectId, minutes: 30,
+                             countsTowardHours: true, dayKey: "2026-09-04"),
+        ]
+        let summary = MetricsEngine.summarize(
+            activities: activities, attendance: [],
+            subjects: [SubjectLite(id: subjectId, branchKey: "sciences")],
+            gradedAssignmentCount: 0)
+        #expect(summary.unattributedMinutes == 15)
+        #expect(summary.minutesByBranch["sciences"] == 30)
+        #expect(summary.minutesByBranch["mathematics"] == nil)
+        #expect(summary.instructionalMinutes == 45)
+        #expect(summary.instructionalHours == 0.75)
+    }
+
+    @Test("currentValue converts instructional minutes to the goal's unit")
+    func currentValueUnits() {
+        var summary = MetricsSummary()
+        summary.instructionalMinutes = 90
+        summary.daysInSession = 3
+        summary.peMinutes = 25
+        #expect(MetricsEngine.currentValue(metricKey: "instructional_hours", unit: "hours",
+                                           summary: summary) == 1.5)
+        #expect(MetricsEngine.currentValue(metricKey: "instructional_hours", unit: "minutes",
+                                           summary: summary) == 90)
+        #expect(MetricsEngine.currentValue(metricKey: "days_in_session", unit: "days",
+                                           summary: summary) == 3)
+        #expect(MetricsEngine.currentValue(metricKey: "pe_minutes", unit: "minutes",
+                                           summary: summary) == 25)
+    }
+
+    @Test("Hours log rows resolve branch, keep planned rows, newest day first")
+    func hoursLogRows() {
+        let subjectId = UUID()
+        let olderId = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+        let newerId = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        let plannedId = UUID(uuidString: "00000000-0000-0000-0000-000000000003")!
+        let orphanId = UUID(uuidString: "00000000-0000-0000-0000-000000000004")!
+        let activities = [
+            ActivitySnapshot(id: olderId, kind: "lesson", status: "done",
+                             branchKey: "", subjectId: subjectId, minutes: 30,
+                             countsTowardHours: true, dayKey: "2026-09-01"),
+            ActivitySnapshot(id: newerId, kind: "pe", status: "done",
+                             branchKey: "physical_health", subjectId: nil, minutes: 20,
+                             countsTowardHours: true, dayKey: "2026-09-08"),
+            ActivitySnapshot(id: plannedId, kind: "lesson", status: "planned",
+                             branchKey: "mathematics", subjectId: nil, minutes: 40,
+                             countsTowardHours: true, dayKey: "2026-09-08"),
+            ActivitySnapshot(id: orphanId, kind: "instruction", status: "done",
+                             branchKey: "", subjectId: UUID(), minutes: 10,
+                             countsTowardHours: true, dayKey: "2026-08-31"),
+        ]
+        let rows = MetricsEngine.hoursLogRows(
+            activities: activities,
+            subjects: [SubjectLite(id: subjectId, branchKey: "language_arts")])
+
+        #expect(rows.map(\.id) == [plannedId, newerId, olderId, orphanId])
+        #expect(rows.first { $0.id == olderId }?.branchKey == "language_arts")
+        #expect(rows.first { $0.id == newerId }?.branchKey == "physical_health")
+        #expect(rows.first { $0.id == orphanId }?.branchKey == "other")
+        #expect(rows.contains { $0.id == plannedId && $0.status == "planned" })
+        #expect(rows.count == 4)
+    }
 }
 
 @Suite("Relations coverage")

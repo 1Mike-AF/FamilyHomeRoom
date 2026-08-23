@@ -1,8 +1,8 @@
 # FamilyHomeRoom — M1 Handoff
 
-**Status:** M1 spine complete. 19 models, 5 engines, 15-section UI shell. Tests green; zero warnings.  
+**Status:** M1 spine complete. Hours Tracker is live (no new SwiftData model). 19 models, 5 engines, 15-section UI shell.  
 **Repo:** https://github.com/1Mike-AF/FamilyHomeRoom  
-**Date:** 2026-07-30
+**Date:** 2026-08-23
 
 ## What's Built
 
@@ -27,12 +27,13 @@
   - SubjectsView: Branch-grouped list + GradeBreakdownSheet + full CRUD.
   - AttendanceView: Click-to-cycle month grid.
   - ReportsView: PDF export via ImageRenderer + 3 print-first report bodies.
-  - QuickLogView: Minimal quick-entry placeholder.
+  - QuickLogView: Minimal time entry that writes `ActivityLog` (+ auto attendance).
+  - HoursTrackerView: Per-student session hours / days from `MetricsEngine`, year ActivityLog drill-down, `GoalDisclaimer`. No new model.
 - **Theme.swift:** Kitchen Table full color system with dark mode + GoalDisclaimer component.
 
 ### Tests (Complete)
-- **EngineTests.swift:** Swift Testing suites for all 5 pure-function engines.
-- **Status:** All green, no flakes.
+- **EngineTests.swift:** Swift Testing suites for all 5 pure-function engines, plus Hours Tracker row aggregation / hours attribution.
+- **Status:** All green, no flakes (last Xcode run: 2026-07-30). Hours Tracker tests added; not re-run on Linux.
 
 ### Config
 - **Entitlements:** App Groups (family-group), iCloud (KVS + CloudKit).
@@ -59,6 +60,7 @@ Currently **all 15 sections** are in the nav shell. Decision needed: which secti
 - Students (enrollment)
 - Subjects (CRUD + grading entry)
 - Quick Log (minimal entry)
+- Hours Tracker (same ActivityLog + MetricsEngine path as Overview)
 
 **Hold for V2+:**
 - Attendance (advanced)
